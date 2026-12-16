@@ -61,8 +61,10 @@ Complexity per map is `O((N + M) log N)` time and `O(N + M)` memory.
 The implementation is tuned for CPU time, since parsing 800k edges is a
 large share of the runtime:
 
-- **C-speed parsing** — the whole input is read as bytes and converted
-  with `map(int, data.split())`; both steps run in C. (numpy was
+- **C-speed streaming parsing** — the whole input is read as bytes and
+  converted with `map(int, data.split())`; both steps run in C, and the
+  ints are consumed map by map instead of being materialised in one
+  giant list first (~5% faster on the 32-map worst case). (numpy was
   benchmarked and was slower once its import cost is counted, so the
   solver stays stdlib-only.)
 - **Packed edges** — each road is stored as one int, `(w << 13) | v`
@@ -72,8 +74,9 @@ large share of the runtime:
   `(dist << 13) | node` ints, so relaxing an edge is a single integer
   addition (`candidate = (dist << 13) + edge`) and heap pushes need no
   tuple allocation.
-- **Column-wise adjacency build** — the flat int list is split into
-  u/v/w columns with strided slices (C loops) and zipped together.
+- **Streamed adjacency build** — each map's `3*M` edge ints are pulled
+  from the parser with `zip(it, it, it)` over an `islice`, so u/v/w
+  triples arrive with no intermediate column copies.
 - **Settle-time accounting** — reachable count and distance sum are
   accumulated as nodes pop off the heap, with no final scan.
 

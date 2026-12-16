@@ -31,6 +31,11 @@ so parsing and per-edge work dominate):
   u/v/w triple is pulled straight from the parser with no column copies.
 * Reachable count and distance sum are accumulated as nodes settle off
   the heap, avoiding a final scan over all N distances.
+* The cyclic garbage collector is disabled for the run. This solver
+  allocates millions of short-lived ints and lists but creates no
+  reference cycles, and its memory is bounded by the input size, so
+  generational collections only add pauses (~5% of worst-case runtime
+  locally) and reclaim nothing reference counting would not.
 
 Zero-weight roads, duplicate hubs, self-loops, disconnected nodes and
 M = 0 all fall out of the standard Dijkstra invariants: a node is final
@@ -39,6 +44,7 @@ stored packed distance and are skipped), and equal candidates are never
 re-pushed because relaxation requires a strict improvement.
 """
 
+import gc
 import sys
 from heapq import heappop, heappush
 from itertools import islice
@@ -49,6 +55,9 @@ INF = 1 << 62
 
 
 def solve(data: bytes) -> str:
+    # No reference cycles are created and memory is input-bounded, so
+    # cyclic GC would only add collection pauses (see module docstring).
+    gc.disable()
     # Stream ints straight from the tokenizer; never build the full list.
     ints = map(int, data.split())
     t = next(ints, 0)

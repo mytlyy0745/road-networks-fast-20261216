@@ -79,6 +79,11 @@ large share of the runtime:
   triples arrive with no intermediate column copies.
 - **Settle-time accounting** — reachable count and distance sum are
   accumulated as nodes pop off the heap, with no final scan.
+- **Cyclic GC disabled** — the solver allocates millions of short-lived
+  ints and lists but creates no reference cycles, and its memory is
+  bounded by the input, so generational garbage collections would only
+  add pauses (~5% of worst-case runtime locally) and reclaim nothing
+  reference counting would not.
 
 Zero-weight roads, duplicate hubs, self-loops, disconnected components
 and `M = 0` are all handled by the standard Dijkstra invariants.
